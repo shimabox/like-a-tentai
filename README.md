@@ -6,6 +6,8 @@
 
 https://shimabox.github.io/like-a-tentai/
 
+https://github.com/user-attachments/assets/2adebe99-016c-484e-9806-6fb196f23dd6
+
 日本国内の住所と地名に対応しています。入力した住所は位置を調べるために国土地理院の住所検索へ送信されます。
 
 ## 手元で動かす
