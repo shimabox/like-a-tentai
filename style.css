@@ -1,0 +1,155 @@
+:root {
+  color-scheme: dark;
+  --night: #020403;
+  --ink: #f4efe2;
+  --dim: #a9adb8;
+  --lamp: #ffd27a;
+  --mincho: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --gothic: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  overflow: hidden;
+  background: var(--night);
+  color: var(--ink);
+  font-family: var(--gothic);
+}
+
+/* 奥から順に 星 → 地球 → ブレ → 夜の色 → 光と雲 → 周辺減光 → 暗転 */
+#stage, #stage > * { position: fixed; inset: 0; }
+#stage canvas { width: 100%; height: 100%; }
+#map { background: none; opacity: 0; }
+#map, #blur { filter: var(--grade); }
+#map .maplibregl-canvas { outline: none; }
+#blur, #night, #air, #vignette, #fade { pointer-events: none; }
+#night { background: #86c3cc; mix-blend-mode: multiply; opacity: 0; }
+#vignette { opacity: calc(var(--vignette, 1) * (1 - .8 * var(--sun, 0))); background: radial-gradient(ellipse at center, transparent 55%, rgb(2 4 10 / .62) 100%); }
+#fade { background: var(--night); opacity: 1; transition: opacity .6s ease; }
+#fade.clear { opacity: 0; }
+
+main {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  padding: 0 20px max(64px, 9vh);
+  pointer-events: none;
+}
+main > * {
+  grid-area: 1 / 1;
+  align-self: end;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .5s ease, visibility .5s;
+}
+[data-phase="idle"] #search,
+[data-phase="search"] #search,
+[data-phase="landed"] #arrival {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity .5s ease, visibility 0s; /* すぐ見える扱いにしないと、表示と同時にフォーカスを移せない */
+}
+
+.row { display: flex; gap: 10px; }
+#search { align-self: center; width: min(560px, 100%); }
+#search label {
+  display: block;
+  margin-bottom: 14px;
+  font: 600 clamp(24px, 4vw, 34px)/1.3 var(--mincho);
+  text-shadow: 0 2px 18px var(--night);
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid rgb(244 239 226 / .45);
+  border-radius: 6px;
+  background: rgb(4 6 13 / .78);
+  color: var(--ink);
+  font: 16px var(--gothic);
+}
+input::placeholder { color: var(--dim); opacity: 1; }
+button {
+  padding: 14px 22px;
+  border: 1px solid var(--lamp);
+  border-radius: 6px;
+  background: var(--lamp);
+  color: #1d1505;
+  font: 600 16px var(--gothic);
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover { background: #ffe0a3; }
+button.quiet { background: rgb(4 6 13 / .78); border-color: rgb(244 239 226 / .45); color: var(--ink); }
+button.quiet:hover { border-color: var(--ink); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+
+#message { min-height: 1.6em; margin: 12px 0 0; font-size: 14px; line-height: 1.6; text-shadow: 0 1px 8px var(--night); }
+#candidates { margin: 0; padding: 0; list-style: none; max-height: 34vh; overflow-y: auto; }
+#candidates:not(:empty) { margin-top: 8px; }
+#candidates button {
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid rgb(244 239 226 / .16);
+  border-radius: 0;
+  background: rgb(4 6 13 / .84);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+#candidates button:hover { background: #1a2136; }
+#candidates button:focus-visible { background: #26304d; outline-offset: -2px; } /* 一覧の端で枠が切れないよう、内側に描く */
+
+#arrival { text-align: center; }
+#arrival .row { justify-content: center; }
+#place {
+  margin: 0 0 18px;
+  font: 600 clamp(24px, 4.4vw, 44px)/1.35 var(--mincho);
+  text-wrap: balance;
+  text-shadow: 0 0 6px rgb(4 6 13 / .9), 0 2px 26px var(--night);
+}
+
+footer {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 14px;
+  padding: 8px 14px;
+  background: linear-gradient(transparent, rgb(4 6 13 / .8));
+  font-size: 11px;
+  line-height: 1.6;
+  transition: opacity .5s, visibility .5s;
+}
+/* 降りている間だけ隠す。写真の利用条件なので、着地後は必ず出す */
+[data-phase="dive"] footer { opacity: 0; visibility: hidden; }
+footer a, footer summary { color: var(--ink); }
+footer summary { cursor: pointer; }
+footer .notes {
+  position: absolute;
+  right: 14px;
+  bottom: 100%;
+  width: min(360px, calc(100vw - 28px));
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: rgb(4 6 13 / .94);
+}
+footer .notes p { margin: 0; }
+footer .notes p + p { margin-top: 8px; }
+
+/* スマホでは星空も明るくする。地図側の明るさは main.js の ON_PHONE */
+@media (pointer: coarse) {
+  #stars { filter: brightness(1.7); }
+  #vignette { --vignette: .5; }
+  #night { mix-blend-mode: normal; background: rgb(20 60 70 / .3); } /* 毎コマの乗算合成は重い */
+}
+@media (max-width: 480px) {
+  main { padding-bottom: 84px; }
+}

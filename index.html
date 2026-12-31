@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>天体観測っぽい何か</title>
+<meta name="description" content="住所を入れると、宇宙からその場所まで一気に降りていきます。">
+<link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body data-phase="idle">
+  <div id="stage" aria-hidden="true">
+    <canvas id="stars"></canvas>
+    <div id="map"></div>
+    <canvas id="blur"></canvas>
+    <div id="night"></div>
+    <canvas id="air"></canvas>
+    <div id="vignette"></div>
+    <div id="fade"></div>
+  </div>
+
+  <main>
+    <form id="search" autocomplete="off">
+      <label for="destination">どこで始めますか</label>
+      <div class="row">
+        <!-- data-* は、パスワード管理アプリに入力候補を出させないための目印 -->
+        <input id="destination" name="destination" type="text" enterkeyhint="go" autocomplete="off"
+          data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" placeholder="例：東京都港区芝公園4丁目2-8" required>
+        <button type="submit">始める</button>
+      </div>
+      <p id="message" role="status"></p>
+      <ul id="candidates"></ul>
+    </form>
+
+    <section id="arrival">
+      <h1 id="place" aria-live="polite"></h1>
+      <div class="row">
+        <button type="button" id="other" class="quiet">別の場所へ</button>
+        <button type="button" id="again">もう一度始める</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>
+    <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA EOSDIS GIBS</a>
+    <details>
+      <summary>出典と住所の扱い</summary>
+      <div class="notes">
+      <p>航空写真・衛星画像：国土地理院（地理院タイル「シームレス空中写真」）を加工して表示。データソース：Landsat8画像（GSI,TSIC,GEO Grid/AIST）, Landsat8画像（courtesy of the U.S. Geological Survey）, 海底地形（GEBCO）</p>
+      <p>宇宙からの地球：NASA EOSDIS GIBS（VIIRS 2023年5月10日、Blue Marble）を、雲を減らすなど加工して表示</p>
+      <p>入力した住所は、位置を調べるために国土地理院の住所検索へ送信されます。このページには保存しません。</p>
+      </div>
+    </details>
+  </footer>
+</body>
+</html>
