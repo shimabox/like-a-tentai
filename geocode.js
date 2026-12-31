@@ -28,12 +28,14 @@ export async function geocode(input) {
 // この検索は、該当がないと一部の文字だけが合う遠くの地名を大量に返す。
 // そのまま先頭を使うと無関係な場所に降りるため、入力と合うものだけを残す。
 export function pick(query, features) {
-  const places = features.map((f) => ({
+  const all = features.map((f) => ({
     title: label(f.properties),
     key: normalize(f.properties.title),
     lng: f.geometry.coordinates[0],
     lat: f.geometry.coordinates[1],
   }));
+  // 名前も位置も同じ結果が、重ねて返ることがある
+  const places = [...new Map(all.map((p) => [`${p.title} ${p.lng} ${p.lat}`, p])).values()];
 
   const head = query.slice(0, 2);
   const related = places.filter((p) => p.key.includes(head));

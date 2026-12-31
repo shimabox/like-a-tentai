@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { pick } from '../geocode.js';
 
 /** 住所検索が返す形の 1 件。 */
-const found = (title, addressCode = '') => ({ properties: { title, addressCode }, geometry: { coordinates: [139.7, 35.6] } });
+const found = (title, addressCode = '', coordinates = [139.7, 35.6]) => ({ properties: { title, addressCode }, geometry: { coordinates } });
 const titles = ({ places }) => places.map((p) => p.title);
 
 test('末尾まで合う場所が 1 つなら、そのまま降りる', () => {
@@ -42,4 +42,18 @@ test('所在地の付かない名前には、都道府県名を補う', () => {
 test('候補は 10 件までにする', () => {
   const many = Array.from({ length: 30 }, (_, i) => found(`本町${i}丁目`));
   assert.equal(pick('本町', many).places.length, 10);
+});
+
+test('名前も位置も同じ結果は 1 つにまとめる', () => {
+  const tower = found('東京スカイツリー', '13107', [139.8107, 35.7095]);
+  const station = found('とうきょうスカイツリー駅', '13107', [139.8093, 35.7167]);
+  const result = pick('スカイツリー', [tower, station, tower, station]);
+  assert.equal(result.exact, true);
+  assert.deepEqual(titles(result), ['東京スカイツリー（東京都）']);
+});
+
+test('名前が同じでも、位置が違えば別の候補として残す', () => {
+  const result = pick('本町', [found('本町', '13107', [139.8, 35.7]), found('本町', '13107', [139.6, 35.6])]);
+  assert.equal(result.exact, false);
+  assert.equal(result.places.length, 2);
 });
